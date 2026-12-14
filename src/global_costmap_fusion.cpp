@@ -18,8 +18,8 @@
 #include <memory>
 #include <cmath>
 #include <algorithm>
-#include <tf2/LinearMath/Quaternion.h>
-#include <tf2/LinearMath/Matrix3x3.h>
+#include <tf2/LinearMath/Quaternion.hpp>
+#include <tf2/LinearMath/Matrix3x3.hpp>
 
 using namespace std::chrono_literals;
 

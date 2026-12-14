@@ -24,18 +24,32 @@ include_directories(include ${OpenCV_INCLUDE_DIRS})
 add_library(${PROJECT_NAME} SHARED
   src/multi_robot_layer.cpp
 )
-ament_target_dependencies(${PROJECT_NAME}
-  rclcpp nav2_costmap_2d geometry_msgs sensor_msgs nav_msgs
-  tf2 tf2_ros tf2_geometry_msgs pluginlib
+target_link_libraries(${PROJECT_NAME}
+  rclcpp::rclcpp
+  ${geometry_msgs_TARGETS}
+  ${sensor_msgs_TARGETS}
+  ${nav_msgs_TARGETS}
+  tf2::tf2
+  tf2_ros::tf2_ros
+  tf2_geometry_msgs::tf2_geometry_msgs
+  nav2_costmap_2d::layers
+  nav2_costmap_2d::nav2_costmap_2d_core
+  pluginlib::pluginlib
 )
 
 # Global costmap fusion with persistent memory
 add_library(global_costmap_fusion_lib SHARED
   src/global_costmap_fusion.cpp
 )
-ament_target_dependencies(global_costmap_fusion_lib
-  rclcpp geometry_msgs sensor_msgs nav_msgs
-  tf2 tf2_ros tf2_geometry_msgs OpenCV
+target_link_libraries(global_costmap_fusion_lib
+  rclcpp::rclcpp
+  ${geometry_msgs_TARGETS}
+  ${sensor_msgs_TARGETS}
+  ${nav_msgs_TARGETS}
+  tf2::tf2
+  tf2_ros::tf2_ros
+  tf2_geometry_msgs::tf2_geometry_msgs
+  ${OpenCV_LIBRARIES}
 )
 
 add_executable(global_costmap_fusion_node
@@ -43,9 +57,8 @@ add_executable(global_costmap_fusion_node
 )
 target_link_libraries(global_costmap_fusion_node
   global_costmap_fusion_lib
-  ${OpenCV_LIBRARIES}
+  rclcpp::rclcpp
 )
-ament_target_dependencies(global_costmap_fusion_node rclcpp)
 
 # Install targets
 install(TARGETS ${PROJECT_NAME} global_costmap_fusion_lib global_costmap_fusion_node

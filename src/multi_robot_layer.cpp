@@ -50,27 +50,16 @@ void MultiRobotLayer::onInitialize()
     throw std::runtime_error("Failed to lock node");
   }
 
-  // Declare standard parameters
-  declareParameter("enabled", rclcpp::ParameterValue(true));
-  declareParameter("shared_grid_topic", rclcpp::ParameterValue("/shared_obstacles"));
-  declareParameter("robot_radius", rclcpp::ParameterValue(0.35));
-  declareParameter("exclusion_buffer", rclcpp::ParameterValue(0.1));
-  declareParameter("transform_timeout", rclcpp::ParameterValue(0.1));
+  // Declare and read parameters
+  enabled_ = node->declare_or_get_parameter(getFullName("enabled"), true);
+  shared_grid_topic_ = node->declare_or_get_parameter(
+    getFullName("shared_grid_topic"), std::string("/shared_obstacles"));
+  robot_radius_ = node->declare_or_get_parameter(getFullName("robot_radius"), 0.35);
+  exclusion_buffer_ = node->declare_or_get_parameter(getFullName("exclusion_buffer"), 0.1);
+  transform_timeout_ = node->declare_or_get_parameter(getFullName("transform_timeout"), 0.1);
+  max_obstacles_per_update_ =
+    node->declare_or_get_parameter(getFullName("max_obstacles_per_update"), 5000);
 
-  declareParameter("max_obstacles_per_update", rclcpp::ParameterValue(5000)); // Increased limit
-
-  // Get parameters
-  bool enabled;
-  std::string shared_grid_topic;
-  node->get_parameter(name_ + ".enabled", enabled);
-  node->get_parameter(name_ + ".shared_grid_topic", shared_grid_topic);
-  node->get_parameter(name_ + ".robot_radius", robot_radius_);
-  node->get_parameter(name_ + ".exclusion_buffer", exclusion_buffer_);
-  node->get_parameter(name_ + ".transform_timeout", transform_timeout_);
-  node->get_parameter(name_ + ".max_obstacles_per_update", max_obstacles_per_update_);
-
-  enabled_ = enabled;
-  
   // Get robot namespace from node name
   std::string node_name = node->get_name();
   if (node_name.find('/') != std::string::npos) {
@@ -92,13 +81,14 @@ void MultiRobotLayer::onInitialize()
 
   // Subscribe to shared obstacle grid
   grid_sub_ = node->create_subscription<nav_msgs::msg::OccupancyGrid>(
-    shared_grid_topic,
+    shared_grid_topic_,
+    std::bind(&MultiRobotLayer::sharedGridCallback, this, std::placeholders::_1),
     rclcpp::QoS(1).reliable().durability_volatile(),
-    std::bind(&MultiRobotLayer::sharedGridCallback, this, std::placeholders::_1));
+    callback_group_);
 
   RCLCPP_INFO(node->get_logger(), 
               "MultiRobotLayer initialized (NO THROTTLING) for robot %s, subscribing to %s", 
-              robot_namespace_.c_str(), shared_grid_topic.c_str());
+              robot_namespace_.c_str(), shared_grid_topic_.c_str());
 
   // CRITICAL: Signal that this layer has current data
   current_ = true;
